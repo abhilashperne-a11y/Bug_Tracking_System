@@ -1294,18 +1294,75 @@ body {
     margin-top: 4px;
 }
 
-.auth-form input {
+.auth-form input,
+.auth-form select {
     width: 100%;
     padding: 11px 12px;
     border: 1px solid #cbd5e1;
     border-radius: 6px;
     font-size: 15px;
+    background-color: #ffffff;
 }
 
-.auth-form input:focus {
+.auth-form input:focus,
+.auth-form select:focus {
     outline: none;
     border-color: #2563eb;
     box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15);
+}
+
+.demo-login-panel {
+    max-width: 960px;
+    margin: 20px auto 40px;
+    padding: 25px;
+    background: #ffffff;
+    border-radius: 12px;
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.06);
+    text-align: center;
+}
+
+.demo-login-panel h3 {
+    margin: 0 0 6px;
+    color: #1e3a8a;
+}
+
+.demo-character-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+    gap: 12px;
+    margin-top: 18px;
+}
+
+.demo-char-card {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 5px;
+    padding: 14px;
+    background: #f8fafc;
+    color: #1e293b;
+    border: 1px solid #cbd5e1;
+    border-radius: 10px;
+    text-align: left;
+    transition: border-color 0.15s ease, transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.demo-char-card:hover {
+    background: #eff6ff;
+    border-color: #2563eb;
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px rgba(37, 99, 235, 0.12);
+}
+
+.demo-char-card small {
+    color: #64748b;
+    font-size: 12px;
+}
+
+.demo-char-card code {
+    font-size: 11px;
+    color: #2563eb;
+    word-break: break-all;
 }
 
 .auth-form button {

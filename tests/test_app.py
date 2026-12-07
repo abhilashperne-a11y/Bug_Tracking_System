@@ -11,7 +11,7 @@ os.environ["SECRET_KEY"] = "test-secret-key-for-unit-tests"
 
 from app import app, csv_safe_cell, is_valid_email, is_valid_website_url
 from database import get_db_connection, get_server_connection
-from init_db import create_admin, init_schema
+from init_db import DEMO_PASSWORD, create_admin, init_schema, seed_demo_data
 from werkzeug.security import generate_password_hash
 
 
@@ -305,6 +305,56 @@ class BugTrackerTestCase(unittest.TestCase):
         # Deactivated user cannot log in
         login_resp = self._login("bob@example.com", "Password123!")
         self.assertIn("Your account has been deactivated", login_resp.get_data(as_text=True))
+
+    def test_developer_registration_and_demo_characters(self):
+        # Tampering role=admin on public registration is rejected
+        token = self._get_csrf("/register")
+        bad_role = self.client.post(
+            "/register",
+            data={
+                "csrf_token": token,
+                "username": "sneaky",
+                "email": "sneaky@example.com",
+                "role": "admin",
+                "password": "Password123!",
+            },
+            follow_redirects=True,
+        )
+        self.assertIn("Please select a valid account role!", bad_role.get_data(as_text=True))
+
+        # Registering as developer works and grants /my-assigned-bugs access
+        dev_reg = self.client.post(
+            "/register",
+            data={
+                "csrf_token": token,
+                "username": "newdev",
+                "email": "newdev@example.com",
+                "role": "developer",
+                "password": "Password123!",
+            },
+            follow_redirects=True,
+        )
+        self.assertIn("Registration successful!", dev_reg.get_data(as_text=True))
+        self._login("newdev@example.com", "Password123!")
+        assigned_page = self.client.get("/my-assigned-bugs")
+        self.assertEqual(assigned_page.status_code, 200)
+        self.assertIn("My Assigned Bugs", assigned_page.get_data(as_text=True))
+        self._logout()
+
+        # Seed demo data and verify multiple developer character logins
+        seed_demo_data(reset_bugs=True, upload_dir=self.temp_uploads)
+        for dev_email in ("alex.dev@demo.com", "priya.dev@demo.com", "sam.dev@demo.com"):
+            resp = self._login(dev_email, DEMO_PASSWORD)
+            self.assertIn("Login successful!", resp.get_data(as_text=True))
+            my_assigned = self.client.get("/my-assigned-bugs")
+            self.assertEqual(my_assigned.status_code, 200)
+            self._logout()
+
+        # Login page renders the quick demo login cards
+        login_page = self.client.get("/login").get_data(as_text=True)
+        self.assertIn("Alex Rivera", login_page)
+        self.assertIn("Priya Nair", login_page)
+        self.assertIn("Sam Chen", login_page)
 
 
 if __name__ == "__main__":

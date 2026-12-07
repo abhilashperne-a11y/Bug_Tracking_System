@@ -420,6 +420,8 @@ def login():
     if "user_id" in session:
         return redirect(url_for("dashboard"))
 
+    demo_enabled = os.getenv("ENABLE_DEMO_LOGIN", "true").lower() == "true"
+
     if request.method == "POST":
         email = request.form.get("email", "").strip().lower()
         password = request.form.get("password", "")
@@ -443,7 +445,11 @@ def login():
                     "Your account has been deactivated. Contact an administrator.",
                     "error",
                 )
-                return render_template("login.html", email=email)
+                return render_template(
+                    "login.html",
+                    email=email,
+                    demo_enabled=demo_enabled,
+                )
 
             session.clear()
             session["user_id"] = user["id"]
@@ -454,14 +460,18 @@ def login():
             return redirect(url_for("dashboard"))
 
         flash("Invalid email or password!", "error")
-        return render_template("login.html", email=email)
+        return render_template(
+            "login.html",
+            email=email,
+            demo_enabled=demo_enabled,
+        )
 
-    return render_template("login.html", email="")
+    return render_template("login.html", email="", demo_enabled=demo_enabled)
 
 
 # ==============================
 # REGISTER
-# Public registration creates USER
+# Public registration supports Reporter (user) or Developer (developer)
 # ==============================
 
 @app.route("/register", methods=["GET", "POST"])
@@ -473,11 +483,16 @@ def register():
         username = request.form.get("username", "").strip()
         email = request.form.get("email", "").strip().lower()
         password = request.form.get("password", "")
+        role = request.form.get("role", "user").strip().lower() or "user"
 
-        form_data = {"username": username, "email": email}
+        form_data = {"username": username, "email": email, "role": role}
 
         if not username or not email or not password:
             flash("Please fill in all fields!", "error")
+            return render_template("register.html", form_data=form_data)
+
+        if role not in ("user", "developer"):
+            flash("Please select a valid account role!", "error")
             return render_template("register.html", form_data=form_data)
 
         if len(username) > 100:
@@ -501,9 +516,9 @@ def register():
             cursor.execute(
                 """
                 INSERT INTO users (username, email, password, role, is_active)
-                VALUES (%s, %s, %s, 'user', 1)
+                VALUES (%s, %s, %s, %s, 1)
                 """,
-                (username, email, hashed_password),
+                (username, email, hashed_password, role),
             )
             connection.commit()
 

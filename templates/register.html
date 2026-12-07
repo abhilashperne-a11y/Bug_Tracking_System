@@ -28,6 +28,16 @@
                maxlength="100"
                required>
 
+        <label for="role">Account Role</label>
+        <select id="role" name="role" required>
+            <option value="user" {% if (form_data.get('role') if form_data else 'user') == 'user' %}selected{% endif %}>
+                Reporter (Report &amp; Assign Bugs)
+            </option>
+            <option value="developer" {% if form_data and form_data.get('role') == 'developer' %}selected{% endif %}>
+                Developer (Claim, Fix &amp; Resolve Bugs)
+            </option>
+        </select>
+
         <label for="password">Password (min 8 characters)</label>
         <input type="password"
                id="password"

@@ -73,9 +73,17 @@ Bug_Tracking_System/
    ```
    Edit `.env` with your MySQL credentials and a strong `SECRET_KEY`.
 
-5. **Initialize the MySQL database & create an admin account**
+5. **Initialize the MySQL database & seed working demo data**
+   ```bash
+   python init_db.py --seed-demo
+   ```
+   Or create a custom admin account:
    ```bash
    python init_db.py --create-admin
+   ```
+   To clear all bugs and reseed fresh demo bugs + demo accounts (`alex.dev@demo.com`, `priya.dev@demo.com`, `sam.dev@demo.com`, `maya.reporter@demo.com`, `admin@demo.com` — password `DemoPass123!`):
+   ```bash
+   python init_db.py --reset-demo
    ```
 
 6. **Run the application**

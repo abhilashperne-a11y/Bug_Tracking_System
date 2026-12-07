@@ -7,7 +7,7 @@
     <h1>Bug Tracker</h1>
     <h3>User Login</h3>
 
-    <form method="POST" action="{{ url_for('login') }}" class="auth-form">
+    <form method="POST" action="{{ url_for('login') }}" class="auth-form" id="loginForm">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
 
         <label for="email">Email Address</label>
@@ -33,4 +33,58 @@
         <a href="{{ url_for('register') }}">Register here</a>
     </p>
 </div>
+
+{% if demo_enabled %}
+<div class="demo-login-panel">
+    <h3>Quick Demo Character Login</h3>
+    <p class="subtitle">Click any character below to sign in instantly and test the full workflow (Password: <code>DemoPass123!</code>)</p>
+
+    <div class="demo-character-grid">
+        <button type="button" class="demo-char-card" onclick="demoLogin('alex.dev@demo.com', 'DemoPass123!')">
+            <span class="role-badge role-developer">Developer</span>
+            <strong>Alex Rivera</strong>
+            <small>Frontend &amp; UI/UX Dev</small>
+            <code>alex.dev@demo.com</code>
+        </button>
+
+        <button type="button" class="demo-char-card" onclick="demoLogin('priya.dev@demo.com', 'DemoPass123!')">
+            <span class="role-badge role-developer">Developer</span>
+            <strong>Priya Nair</strong>
+            <small>Backend &amp; API Dev</small>
+            <code>priya.dev@demo.com</code>
+        </button>
+
+        <button type="button" class="demo-char-card" onclick="demoLogin('sam.dev@demo.com', 'DemoPass123!')">
+            <span class="role-badge role-developer">Developer</span>
+            <strong>Sam Chen</strong>
+            <small>Security &amp; Database Dev</small>
+            <code>sam.dev@demo.com</code>
+        </button>
+
+        <button type="button" class="demo-char-card" onclick="demoLogin('maya.reporter@demo.com', 'DemoPass123!')">
+            <span class="role-badge role-user">Reporter</span>
+            <strong>Maya Lin</strong>
+            <small>QA &amp; Bug Reporter</small>
+            <code>maya.reporter@demo.com</code>
+        </button>
+
+        <button type="button" class="demo-char-card" onclick="demoLogin('admin@demo.com', 'DemoPass123!')">
+            <span class="role-badge role-admin">Admin</span>
+            <strong>Jordan Blake</strong>
+            <small>System Administrator</small>
+            <code>admin@demo.com</code>
+        </button>
+    </div>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+<script>
+    function demoLogin(email, password) {
+        document.getElementById("email").value = email;
+        document.getElementById("password").value = password;
+        document.getElementById("loginForm").submit();
+    }
+</script>
 {% endblock %}
