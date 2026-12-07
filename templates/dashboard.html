@@ -1,0 +1,308 @@
+{% extends "base.html" %}
+
+{% block title %}Bug Dashboard - Bug Tracker{% endblock %}
+
+{% block content %}
+<div class="dashboard-container">
+
+    <div class="dashboard-header">
+        <div>
+            <h1>Bug Dashboard</h1>
+            <p class="subtitle">Monitor reported bugs, filter by severity or workflow stage, and track resolution progress.</p>
+        </div>
+        <div class="dashboard-header-actions">
+            <a href="{{ url_for('report_bug') }}" class="btn">+ Report Bug</a>
+            <a href="{{ url_for('export_bugs', q=search_query, priority=priority_filter, status=status_filter, category=category_filter, sort=sort_by) }}"
+               class="btn btn-outline">
+                Export CSV
+            </a>
+        </div>
+    </div>
+
+    <!-- Resolution Progress Bar -->
+    <div class="progress-card">
+        <div class="progress-card-header">
+            <span>Resolution Progress ({{ resolved_bugs }} of {{ total_bugs }} resolved)</span>
+            <strong>{{ resolution_rate }}%</strong>
+        </div>
+        <div class="progress-track">
+            <div class="progress-fill" style="width: {{ resolution_rate }}%;"></div>
+        </div>
+    </div>
+
+    <!-- Dashboard Summary Cards (Server-side links preserve search & clear/toggle filters) -->
+    <div class="summary-cards">
+
+        <a href="{{ url_for('dashboard', q=search_query, sort=sort_by) }}"
+           class="summary-card {{ 'active-card' if priority_filter == 'All' and status_filter == 'All' and category_filter == 'All' else '' }}"
+           title="Show all matching bugs">
+            <h3>Total Bugs</h3>
+            <p>{{ total_bugs }}</p>
+        </a>
+
+        <a href="{{ url_for('dashboard', q=search_query, status='Open', priority=priority_filter, category=category_filter, sort=sort_by) }}"
+           class="summary-card {{ 'active-card' if status_filter == 'Open' else '' }}"
+           title="Filter Open bugs">
+            <h3>Open</h3>
+            <p>{{ open_bugs }}</p>
+        </a>
+
+        <a href="{{ url_for('dashboard', q=search_query, status='In Progress', priority=priority_filter, category=category_filter, sort=sort_by) }}"
+           class="summary-card {{ 'active-card' if status_filter == 'In Progress' else '' }}"
+           title="Filter In Progress bugs">
+            <h3>In Progress</h3>
+            <p>{{ in_progress_bugs }}</p>
+        </a>
+
+        <a href="{{ url_for('dashboard', q=search_query, status='Resolved', priority=priority_filter, category=category_filter, sort=sort_by) }}"
+           class="summary-card {{ 'active-card' if status_filter == 'Resolved' else '' }}"
+           title="Filter Resolved bugs">
+            <h3>Resolved</h3>
+            <p>{{ resolved_bugs }}</p>
+        </a>
+
+        <a href="{{ url_for('dashboard', q=search_query, priority='Critical', status=status_filter, category=category_filter, sort=sort_by) }}"
+           class="summary-card priority-critical {{ 'active-card' if priority_filter == 'Critical' else '' }}"
+           title="Filter Critical bugs">
+            <h3>Critical</h3>
+            <p>{{ critical_bugs }}</p>
+        </a>
+
+        <a href="{{ url_for('dashboard', q=search_query, priority='High', status=status_filter, category=category_filter, sort=sort_by) }}"
+           class="summary-card priority-high {{ 'active-card' if priority_filter == 'High' else '' }}"
+           title="Filter High priority bugs">
+            <h3>High</h3>
+            <p>{{ high_bugs }}</p>
+        </a>
+
+        <a href="{{ url_for('dashboard', q=search_query, priority='Medium', status=status_filter, category=category_filter, sort=sort_by) }}"
+           class="summary-card priority-medium {{ 'active-card' if priority_filter == 'Medium' else '' }}"
+           title="Filter Medium priority bugs">
+            <h3>Medium</h3>
+            <p>{{ medium_bugs }}</p>
+        </a>
+
+        <a href="{{ url_for('dashboard', q=search_query, priority='Low', status=status_filter, category=category_filter, sort=sort_by) }}"
+           class="summary-card priority-low {{ 'active-card' if priority_filter == 'Low' else '' }}"
+           title="Filter Low priority bugs">
+            <h3>Low</h3>
+            <p>{{ low_bugs }}</p>
+        </a>
+
+    </div>
+
+    <!-- Search, Filter, and Sort Bar -->
+    <form method="GET" action="{{ url_for('dashboard') }}" class="filter-bar">
+        <input type="text"
+               name="q"
+               id="searchBug"
+               value="{{ search_query }}"
+               placeholder="Search by ID, title, project, reporter, or status">
+
+        <select name="priority" id="priorityFilter" onchange="this.form.submit()">
+            <option value="All" {{ 'selected' if priority_filter == 'All' else '' }}>All Priorities</option>
+            <option value="Critical" {{ 'selected' if priority_filter == 'Critical' else '' }}>Critical</option>
+            <option value="High" {{ 'selected' if priority_filter == 'High' else '' }}>High</option>
+            <option value="Medium" {{ 'selected' if priority_filter == 'Medium' else '' }}>Medium</option>
+            <option value="Low" {{ 'selected' if priority_filter == 'Low' else '' }}>Low</option>
+        </select>
+
+        <select name="status" id="statusFilter" onchange="this.form.submit()">
+            <option value="All" {{ 'selected' if status_filter == 'All' else '' }}>All Statuses</option>
+            <option value="Open" {{ 'selected' if status_filter == 'Open' else '' }}>Open</option>
+            <option value="In Progress" {{ 'selected' if status_filter == 'In Progress' else '' }}>In Progress</option>
+            <option value="Resolved" {{ 'selected' if status_filter == 'Resolved' else '' }}>Resolved</option>
+        </select>
+
+        <select name="category" id="categoryFilter" onchange="this.form.submit()">
+            <option value="All" {{ 'selected' if category_filter == 'All' else '' }}>All Categories</option>
+            {% for cat in categories %}
+                <option value="{{ cat }}" {{ 'selected' if category_filter == cat else '' }}>{{ cat }}</option>
+            {% endfor %}
+        </select>
+
+        <select name="sort" id="prioritySort" onchange="this.form.submit()">
+            <option value="newest" {{ 'selected' if sort_by == 'newest' else '' }}>Sort: Newest First</option>
+            <option value="oldest" {{ 'selected' if sort_by == 'oldest' else '' }}>Sort: Oldest First</option>
+            <option value="priority_desc" {{ 'selected' if sort_by == 'priority_desc' else '' }}>Priority: Critical First</option>
+            <option value="priority_asc" {{ 'selected' if sort_by == 'priority_asc' else '' }}>Priority: Low First</option>
+        </select>
+
+        <button type="submit">Apply</button>
+
+        {% if search_query or priority_filter != 'All' or status_filter != 'All' or category_filter != 'All' or sort_by != 'newest' %}
+            <a href="{{ url_for('dashboard') }}" class="btn-clear">Reset</a>
+        {% endif %}
+    </form>
+
+    <p class="results-summary">
+        Showing {{ bugs|length }} of {{ filtered_total }} matching bugs (page {{ page }} of {{ total_pages }}).
+    </p>
+
+    <!-- Bugs Table -->
+    <div class="table-responsive">
+        <table>
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Project / Category</th>
+                    <th>Links</th>
+                    <th>Title &amp; Description</th>
+                    <th>Reporter</th>
+                    <th>Priority</th>
+                    <th>Status</th>
+                    <th>Assigned To</th>
+                    <th>Update Status</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for bug in bugs %}
+                <tr class="bug-row status-row-{{ bug.status|lower|replace(' ', '-') }}">
+                    <td>#{{ bug.id }}</td>
+
+                    <td>
+                        <strong>{{ bug.project_name or 'Not specified' }}</strong>
+                        <div class="muted-meta">{{ bug.category or 'General' }}</div>
+                    </td>
+
+                    <td class="links-cell">
+                        {% if bug.website_url %}
+                            <a href="{{ bug.website_url }}" target="_blank" rel="noopener noreferrer">Website</a>
+                        {% else %}
+                            <span class="muted-meta">No site</span>
+                        {% endif %}
+                        {% if bug.repository_url %}
+                            <br>
+                            <a href="{{ bug.repository_url }}" target="_blank" rel="noopener noreferrer">Repo</a>
+                        {% endif %}
+                    </td>
+
+                    <td class="title-desc-cell">
+                        <a href="{{ url_for('bug_details', bug_id=bug.id) }}" class="bug-title-link">
+                            {{ bug.title }}
+                        </a>
+                        <div class="desc-preview">{{ bug.description|truncate(90, False, '...') }}</div>
+                    </td>
+
+                    <td>{{ bug.reporter_username or bug.username or 'Unknown' }}</td>
+
+                    <td>
+                        <span class="priority-badge priority-{{ bug.priority|lower }}">
+                            {{ bug.priority }}
+                        </span>
+                    </td>
+
+                    <td>
+                        <span class="status-badge status-{{ bug.status|lower|replace(' ', '-') }}">
+                            {{ bug.status }}
+                        </span>
+                    </td>
+
+                    <td>
+                        {% if bug.assigned_username %}
+                            {{ bug.assigned_username }}
+                        {% else %}
+                            <span class="muted-meta">Not Assigned</span>
+                        {% endif %}
+                    </td>
+
+                    <td>
+                        {% if (bug.assigned_to == session.get('user_id') and session.get('role') == 'developer') or session.get('role') == 'admin' %}
+                            <form method="POST"
+                                  action="{{ url_for('update_status', bug_id=bug.id) }}"
+                                  class="status-update-form">
+                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                <input type="hidden" name="next" value="{{ request.full_path }}">
+
+                                <select name="status"
+                                        class="bug-status-select"
+                                        required
+                                        onchange="toggleResolution(this)">
+                                    <option value="Open" {% if bug.status == 'Open' %}selected{% endif %}>Open</option>
+                                    <option value="In Progress" {% if bug.status == 'In Progress' %}selected{% endif %}>In Progress</option>
+                                    <option value="Resolved" {% if bug.status == 'Resolved' %}selected{% endif %}>Resolved</option>
+                                </select>
+
+                                <textarea name="resolution"
+                                          class="resolution-input"
+                                          placeholder="Resolution notes (required when resolving)"
+                                          rows="2"
+                                          {% if bug.status == 'Resolved' %}required{% endif %}>{{ bug.resolution or '' }}</textarea>
+
+                                <button type="submit">Update</button>
+                            </form>
+                        {% else %}
+                            <span class="muted-meta">Assigned dev only</span>
+                        {% endif %}
+                    </td>
+
+                    <td>
+                        <div class="table-actions">
+                            <a href="{{ url_for('bug_details', bug_id=bug.id) }}" class="btn-small">View</a>
+                            {% if bug.reported_by == session.get('user_id') or session.get('role') == 'admin' %}
+                                <form method="POST"
+                                      action="{{ url_for('delete_bug', bug_id=bug.id) }}"
+                                      onsubmit="return confirm('Are you sure you want to delete this bug?');">
+                                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                    <button type="submit" class="delete-btn">Delete</button>
+                                </form>
+                            {% endif %}
+                        </div>
+                    </td>
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="10" style="text-align: center; padding: 30px;">
+                        No bugs match your current search or filters.
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    <!-- Pagination -->
+    {% if total_pages > 1 %}
+        <div class="pagination">
+            {% if page > 1 %}
+                <a href="{{ url_for('dashboard', q=search_query, priority=priority_filter, status=status_filter, category=category_filter, sort=sort_by, page=page-1) }}">
+                    Previous
+                </a>
+            {% endif %}
+
+            {% for page_number in range(1, total_pages + 1) %}
+                {% if page_number == page %}
+                    <strong>{{ page_number }}</strong>
+                {% else %}
+                    <a href="{{ url_for('dashboard', q=search_query, priority=priority_filter, status=status_filter, category=category_filter, sort=sort_by, page=page_number) }}">
+                        {{ page_number }}
+                    </a>
+                {% endif %}
+            {% endfor %}
+
+            {% if page < total_pages %}
+                <a href="{{ url_for('dashboard', q=search_query, priority=priority_filter, status=status_filter, category=category_filter, sort=sort_by, page=page+1) }}">
+                    Next
+                </a>
+            {% endif %}
+        </div>
+    {% endif %}
+
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    function toggleResolution(statusSelect) {
+        const form = statusSelect.closest("form");
+        const resolutionInput = form.querySelector(".resolution-input");
+        if (!resolutionInput) return;
+        resolutionInput.required = (statusSelect.value === "Resolved");
+    }
+
+    document.querySelectorAll(".bug-status-select").forEach(function(select) {
+        toggleResolution(select);
+    });
+</script>
+{% endblock %}

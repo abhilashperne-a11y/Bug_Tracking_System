@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Bug Tracking System{% endblock %}</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    {% block head %}{% endblock %}
+</head>
+<body>
+
+    <nav>
+        <div class="nav-brand">
+            <a href="{{ url_for('dashboard') if session.get('user_id') else url_for('home') }}" class="nav-logo">
+                Bug Tracker
+            </a>
+            {% if session.get('user_id') %}
+                <span class="nav-user-pill">
+                    {{ session.get('username') }} ({{ session.get('role')|capitalize }})
+                </span>
+            {% endif %}
+        </div>
+
+        <div class="nav-links">
+            {% if session.get('user_id') %}
+                <a href="{{ url_for('dashboard') }}">Dashboard</a>
+                <a href="{{ url_for('report_bug') }}">Report Bug</a>
+                <a href="{{ url_for('my_bugs') }}">My Bugs</a>
+                {% if session.get('role') == 'developer' %}
+                    <a href="{{ url_for('my_assigned_bugs') }}">My Assigned Bugs</a>
+                {% endif %}
+                {% if session.get('role') == 'admin' %}
+                    <a href="{{ url_for('admin_users') }}">Admin Panel</a>
+                {% endif %}
+                <a href="{{ url_for('profile') }}">Profile</a>
+
+                <form method="POST" action="{{ url_for('logout') }}" class="nav-logout-form">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <button type="submit" class="nav-logout-btn">Logout</button>
+                </form>
+            {% else %}
+                <a href="{{ url_for('home') }}">Home</a>
+                <a href="{{ url_for('login') }}">Login</a>
+                <a href="{{ url_for('register') }}">Register</a>
+            {% endif %}
+        </div>
+    </nav>
+
+    <main class="main-wrapper">
+        <div class="flash-container">
+            {% with messages = get_flashed_messages(with_categories=true) %}
+                {% if messages %}
+                    {% for category, message in messages %}
+                        <div class="flash-message {{ category }}">
+                            {{ message }}
+                        </div>
+                    {% endfor %}
+                {% endif %}
+            {% endwith %}
+        </div>
+
+        {% block content %}{% endblock %}
+    </main>
+
+    <footer class="site-footer">
+        <p>Bug Tracking &amp; Reporting System</p>
+    </footer>
+
+    {% block scripts %}{% endblock %}
+</body>
+</html>

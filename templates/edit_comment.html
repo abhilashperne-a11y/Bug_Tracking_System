@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+
+{% block title %}Edit Comment | Bug Tracker{% endblock %}
+
+{% block content %}
+<main class="edit-bug-page">
+    <section class="edit-bug-card">
+        <h2>Edit Comment</h2>
+        <p class="edit-bug-subtitle">Update your comment on Bug #{{ comment.bug_id }}.</p>
+
+        <form method="POST"
+              action="{{ url_for('edit_comment', comment_id=comment.id) }}"
+              class="edit-bug-form">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+            <div class="edit-bug-field">
+                <label for="comment">Comment</label>
+                <textarea id="comment"
+                          name="comment"
+                          rows="5"
+                          required>{{ comment.comment }}</textarea>
+            </div>
+
+            <div class="edit-bug-actions">
+                <button type="submit" class="save-bug-btn">Save Changes</button>
+                <a href="{{ url_for('bug_details', bug_id=comment.bug_id) }}" class="cancel-bug-btn">Cancel</a>
+            </div>
+        </form>
+    </section>
+</main>
+{% endblock %}

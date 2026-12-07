@@ -1,0 +1,138 @@
+{% extends "base.html" %}
+
+{% block title %}Admin User Management | Bug Tracker{% endblock %}
+
+{% block content %}
+<div class="dashboard-container">
+
+    <div class="dashboard-header">
+        <div>
+            <h1>User Management</h1>
+            <p class="subtitle">Manage team roles (Reporter vs Developer) and account access.</p>
+        </div>
+        <a href="{{ url_for('dashboard') }}" class="back-btn">Back to Dashboard</a>
+    </div>
+
+    <div class="summary-cards">
+        <div class="summary-card">
+            <h3>Total Users</h3>
+            <p>{{ user_stats.total_users }}</p>
+        </div>
+        <div class="summary-card">
+            <h3>Admins</h3>
+            <p>{{ user_stats.admin_count }}</p>
+        </div>
+        <div class="summary-card">
+            <h3>Developers</h3>
+            <p>{{ user_stats.developer_count }}</p>
+        </div>
+        <div class="summary-card">
+            <h3>Reporters</h3>
+            <p>{{ user_stats.reporter_count }}</p>
+        </div>
+    </div>
+
+    <form method="GET" action="{{ url_for('admin_users') }}" class="filter-bar">
+        <input type="text"
+               name="q"
+               id="searchBug"
+               value="{{ search_query }}"
+               placeholder="Search by username or email">
+
+        <select name="role" id="priorityFilter" onchange="this.form.submit()">
+            <option value="all" {{ 'selected' if role_filter == 'all' else '' }}>All Roles</option>
+            <option value="user" {{ 'selected' if role_filter == 'user' else '' }}>User (Reporter)</option>
+            <option value="developer" {{ 'selected' if role_filter == 'developer' else '' }}>Developer</option>
+            <option value="admin" {{ 'selected' if role_filter == 'admin' else '' }}>Admin</option>
+        </select>
+
+        <button type="submit">Filter</button>
+
+        {% if search_query or role_filter != 'all' %}
+            <a href="{{ url_for('admin_users') }}" class="btn-clear">Reset</a>
+        {% endif %}
+    </form>
+
+    <div class="table-responsive">
+        <table>
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Username</th>
+                    <th>Email</th>
+                    <th>Role</th>
+                    <th>Account Status</th>
+                    <th>Reported Bugs</th>
+                    <th>Assigned Bugs</th>
+                    <th>Joined</th>
+                    <th>Change Role</th>
+                    <th>Access</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for u in users %}
+                <tr>
+                    <td>#{{ u.id }}</td>
+                    <td><strong>{{ u.username }}</strong></td>
+                    <td>{{ u.email }}</td>
+                    <td>
+                        <span class="role-badge role-{{ u.role }}">
+                            {{ u.role|capitalize }}
+                        </span>
+                    </td>
+                    <td>
+                        {% if u.is_active %}
+                            <span class="status-badge status-resolved">Active</span>
+                        {% else %}
+                            <span class="status-badge status-open">Inactive</span>
+                        {% endif %}
+                    </td>
+                    <td>{{ u.reported_count }}</td>
+                    <td>{{ u.assigned_count }}</td>
+                    <td>{{ u.created_at }}</td>
+                    <td>
+                        {% if u.id == session.get('user_id') or u.role == 'admin' %}
+                            <span class="muted-meta">Protected</span>
+                        {% else %}
+                            <form method="POST" action="{{ url_for('admin_users') }}" class="inline-role-form">
+                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                <input type="hidden" name="action" value="change_role">
+                                <input type="hidden" name="user_id" value="{{ u.id }}">
+                                <select name="role" aria-label="Role for {{ u.username }}">
+                                    <option value="user" {% if u.role == 'user' %}selected{% endif %}>User</option>
+                                    <option value="developer" {% if u.role == 'developer' %}selected{% endif %}>Developer</option>
+                                </select>
+                                <button type="submit">Save</button>
+                            </form>
+                        {% endif %}
+                    </td>
+                    <td>
+                        {% if u.id == session.get('user_id') or u.role == 'admin' %}
+                            <span class="muted-meta">Protected</span>
+                        {% else %}
+                            <form method="POST" action="{{ url_for('admin_users') }}">
+                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                <input type="hidden" name="action" value="toggle_active">
+                                <input type="hidden" name="user_id" value="{{ u.id }}">
+                                {% if u.is_active %}
+                                    <button type="submit" class="delete-btn">Deactivate</button>
+                                {% else %}
+                                    <button type="submit">Reactivate</button>
+                                {% endif %}
+                            </form>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="10" style="text-align: center; padding: 30px;">
+                        No users found.
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+</div>
+{% endblock %}

@@ -1,0 +1,79 @@
+{% extends "base.html" %}
+
+{% block title %}My Assigned Bugs | Bug Tracker{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="dashboard-header">
+        <h1>My Assigned Bugs</h1>
+        <a href="{{ url_for('dashboard') }}" class="back-btn">Browse All Bugs</a>
+    </div>
+
+    <form method="GET" action="{{ url_for('my_assigned_bugs') }}" class="filter-bar">
+        <select name="status" id="statusFilter" onchange="this.form.submit()">
+            <option value="All" {{ 'selected' if status_filter == 'All' else '' }}>All Statuses</option>
+            <option value="Open" {{ 'selected' if status_filter == 'Open' else '' }}>Open</option>
+            <option value="In Progress" {{ 'selected' if status_filter == 'In Progress' else '' }}>In Progress</option>
+            <option value="Resolved" {{ 'selected' if status_filter == 'Resolved' else '' }}>Resolved</option>
+        </select>
+        {% if status_filter != 'All' %}
+            <a href="{{ url_for('my_assigned_bugs') }}" class="btn-clear">Reset</a>
+        {% endif %}
+    </form>
+
+    {% if bugs %}
+        <div class="table-responsive">
+            <table>
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Project</th>
+                        <th>Title</th>
+                        <th>Category</th>
+                        <th>Priority</th>
+                        <th>Status</th>
+                        <th>Reported By</th>
+                        <th>Created At</th>
+                        <th>Action</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for bug in bugs %}
+                    <tr class="status-row-{{ bug.status|lower|replace(' ', '-') }}">
+                        <td>#{{ bug.id }}</td>
+                        <td>{{ bug.project_name or 'Not specified' }}</td>
+                        <td>
+                            <a href="{{ url_for('bug_details', bug_id=bug.id) }}" class="bug-title-link">
+                                {{ bug.title }}
+                            </a>
+                        </td>
+                        <td>{{ bug.category or 'General' }}</td>
+                        <td>
+                            <span class="priority-badge priority-{{ bug.priority|lower }}">
+                                {{ bug.priority }}
+                            </span>
+                        </td>
+                        <td>
+                            <span class="status-badge status-{{ bug.status|lower|replace(' ', '-') }}">
+                                {{ bug.status }}
+                            </span>
+                        </td>
+                        <td>{{ bug.reporter }}</td>
+                        <td>{{ bug.created_at }}</td>
+                        <td>
+                            <a href="{{ url_for('bug_details', bug_id=bug.id) }}" class="btn-small">
+                                Inspect &amp; Update
+                            </a>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% else %}
+        <div class="bug-details-card" style="text-align: center;">
+            <p>No bugs assigned to you match this filter.</p>
+        </div>
+    {% endif %}
+</div>
+{% endblock %}

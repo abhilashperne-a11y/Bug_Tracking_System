@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+
+{% block title %}Bug Tracking & Reporting System{% endblock %}
+
+{% block content %}
+<section class="hero">
+    <h1>Bug Tracking &amp; Reporting System</h1>
+    <p>
+        Track, prioritize, assign, and resolve software bugs
+        efficiently in one collaborative workspace.
+    </p>
+
+    <div class="hero-actions">
+        {% if session.get('user_id') %}
+            <a href="{{ url_for('dashboard') }}" class="btn">Go to Dashboard</a>
+            <a href="{{ url_for('report_bug') }}" class="btn btn-secondary">Report a Bug</a>
+        {% else %}
+            <a href="{{ url_for('login') }}" class="btn">Get Started</a>
+            <a href="{{ url_for('register') }}" class="btn btn-secondary">Create Account</a>
+        {% endif %}
+    </div>
+</section>
+
+<section class="container feature-grid">
+    <div class="feature-card">
+        <h3>Structured Bug Reports</h3>
+        <p>Submit detailed bug reports with project links, repository URLs, categories, priorities, and file attachments.</p>
+    </div>
+    <div class="feature-card">
+        <h3>Role-Based Workflow</h3>
+        <p>Reporters submit and assign bugs, developers claim and resolve issues, and admins manage team roles.</p>
+    </div>
+    <div class="feature-card">
+        <h3>Audit Trail &amp; Exports</h3>
+        <p>Track every status transition on an activity timeline, collaborate via comments, and export reports to PDF or CSV.</p>
+    </div>
+</section>
+{% endblock %}

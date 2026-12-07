@@ -1,0 +1,427 @@
+{% extends "base.html" %}
+
+{% block title %}Bug #{{ bug.id }} - {{ bug.title }} | Bug Tracker{% endblock %}
+
+{% block head %}
+<style>
+    .print-header {
+        display: none;
+    }
+
+    @media print {
+        nav,
+        button,
+        form,
+        .back-btn,
+        .flash-message,
+        .download-pdf-btn,
+        .site-footer {
+            display: none !important;
+        }
+
+        .print-header {
+            display: block;
+            text-align: center;
+            margin-bottom: 25px;
+            border-bottom: 2px solid #333;
+            padding-bottom: 15px;
+        }
+
+        .print-header h1 {
+            font-size: 22px;
+            margin-bottom: 5px;
+        }
+
+        .print-header p {
+            font-size: 14px;
+            margin: 5px 0;
+        }
+
+        body {
+            background: white !important;
+            color: black !important;
+        }
+
+        .dashboard-container {
+            width: 100% !important;
+            max-width: 100% !important;
+            margin: 0 !important;
+            padding: 0 !important;
+        }
+
+        .bug-details-card {
+            box-shadow: none !important;
+            border: 1px solid #ddd !important;
+            page-break-inside: avoid;
+        }
+
+        a {
+            color: black !important;
+            text-decoration: none !important;
+        }
+
+        @page {
+            margin: 20mm;
+        }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="dashboard-container">
+
+    <!-- Bug Details -->
+    <div class="bug-details-card">
+
+        <div class="details-top-actions">
+            <h2>Bug #{{ bug.id }}: {{ bug.title }}</h2>
+            <div class="details-export-buttons">
+                <button type="button" onclick="printBugDetails()">Print</button>
+                <a href="{{ url_for('download_bug_pdf', bug_id=bug.id) }}" class="btn download-pdf-btn">
+                    Download PDF
+                </a>
+            </div>
+        </div>
+
+        <!-- Print Header -->
+        <div class="print-header">
+            <h1>Bug Tracking and Reporting System</h1>
+            <p>Bug Report</p>
+            <p>Bug ID: {{ bug.id }}</p>
+            <p>Printed on: <span id="print-date"></span></p>
+        </div>
+
+        <p>
+            <strong>Bug ID:</strong>
+            <span id="bug-id">{{ bug.id }}</span>
+            <button type="button" class="btn-inline-copy" onclick="copyBugId()">Copy ID</button>
+        </p>
+
+        <p><strong>Project:</strong> {{ bug.project_name or 'Not specified' }}</p>
+        <p><strong>Category:</strong> <span class="category-badge">{{ bug.category or 'General' }}</span></p>
+
+        <p>
+            <strong>Website:</strong>
+            {% if bug.website_url %}
+                <a href="{{ bug.website_url }}" target="_blank" rel="noopener noreferrer">
+                    {{ bug.website_url }}
+                </a>
+                <button type="button" class="btn-inline-copy" onclick="copyWebsiteUrl()">Copy URL</button>
+            {% else %}
+                Not specified
+            {% endif %}
+        </p>
+
+        <p>
+            <strong>Repository URL:</strong>
+            {% if bug.repository_url %}
+                <a href="{{ bug.repository_url }}" target="_blank" rel="noopener noreferrer">
+                    {{ bug.repository_url }}
+                </a>
+                <button type="button" class="btn-inline-copy" onclick="copyRepositoryUrl()">Copy Repo</button>
+            {% else %}
+                Not provided
+            {% endif %}
+        </p>
+
+        <p>
+            <strong>Attachment:</strong>
+            {% if bug.attachment %}
+                <a href="{{ url_for('download_attachment', bug_id=bug.id) }}">
+                    Download Attachment
+                </a>
+            {% else %}
+                No attachment uploaded
+            {% endif %}
+        </p>
+
+        {% if bug.attachment and is_image %}
+            <div class="attachment-preview">
+                <img src="{{ url_for('preview_attachment', bug_id=bug.id) }}"
+                     alt="Bug screenshot attachment">
+            </div>
+        {% endif %}
+
+        <p>
+            <strong>Title:</strong>
+            <span id="bug-title">{{ bug.title }}</span>
+            <button type="button" class="btn-inline-copy" onclick="copyBugTitle()">Copy Title</button>
+        </p>
+
+        <p>
+            <strong>Description:</strong>
+            <span id="bug-description" style="white-space: pre-wrap;">{{ bug.description }}</span>
+            <button type="button" class="btn-inline-copy" onclick="copyBugDescription()">Copy Description</button>
+        </p>
+
+        <p>
+            <strong>Priority:</strong>
+            <span class="priority-badge priority-{{ bug.priority|lower }}">{{ bug.priority }}</span>
+        </p>
+
+        <p>
+            <strong>Status:</strong>
+            <span class="status-badge status-{{ bug.status|lower|replace(' ', '-') }}">{{ bug.status }}</span>
+        </p>
+
+        <p><strong>Reported By:</strong> {{ bug.reporter_username }}</p>
+        <p>
+            <strong>Assigned Developer:</strong>
+            {{ bug.assigned_username if bug.assigned_username else 'Not Assigned' }}
+        </p>
+        <p><strong>Created At:</strong> {{ bug.created_at }}</p>
+        {% if bug.updated_at %}
+            <p><strong>Last Updated:</strong> {{ bug.updated_at }}</p>
+        {% endif %}
+
+        {% if bug.resolution %}
+            <div class="resolution-section">
+                <h3>Resolution Notes</h3>
+                <p style="white-space: pre-wrap;">{{ bug.resolution }}</p>
+            </div>
+        {% endif %}
+
+        <!-- Developer Self-Claim for Unassigned Bugs -->
+        {% if can_claim %}
+            <div class="assign-bug-section">
+                <h3>Claim Bug</h3>
+                <p class="muted-meta">This bug is currently unassigned. Claim it to begin investigating and updating status.</p>
+                <form method="POST" action="{{ url_for('claim_bug', bug_id=bug.id) }}">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <button type="submit">Claim This Bug</button>
+                </form>
+            </div>
+        {% endif %}
+
+        <!-- Assign Bug: Reporter or Admin -->
+        {% if can_manage %}
+            <div class="assign-bug-section">
+                <h3>Assign Bug</h3>
+                <form method="POST" action="{{ url_for('assign_bug', bug_id=bug.id) }}">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <label for="assigned_to">Developer:</label>
+                    <select name="assigned_to" id="assigned_to">
+                        <option value="unassign">-- Unassigned --</option>
+                        {% for user in users %}
+                            <option value="{{ user.id }}" {% if bug.assigned_to == user.id %}selected{% endif %}>
+                                {{ user.username }}
+                            </option>
+                        {% endfor %}
+                    </select>
+                    <button type="submit">Save Assignment</button>
+                </form>
+            </div>
+        {% endif %}
+
+        <!-- Update Status: Assigned Developer or Admin -->
+        {% if can_update_status %}
+            <div class="update-status-section">
+                <h3>Update Bug Status</h3>
+                <form method="POST" action="{{ url_for('update_status', bug_id=bug.id) }}">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+                    <label for="status">Status:</label>
+                    <select name="status" id="status" required onchange="toggleDetailsResolution(this)">
+                        <option value="Open" {% if bug.status == 'Open' %}selected{% endif %}>Open</option>
+                        <option value="In Progress" {% if bug.status == 'In Progress' %}selected{% endif %}>In Progress</option>
+                        <option value="Resolved" {% if bug.status == 'Resolved' %}selected{% endif %}>Resolved</option>
+                    </select>
+
+                    <label for="resolution" style="display: block; margin-top: 12px;">Resolution Notes:</label>
+                    <textarea id="resolution"
+                              name="resolution"
+                              rows="4"
+                              placeholder="Explain how the bug was fixed. Required when marking as Resolved."
+                              {% if bug.status == 'Resolved' %}required{% endif %}
+                              style="width: 100%; padding: 12px; margin-top: 8px; margin-bottom: 15px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 15px;">{{ bug.resolution or '' }}</textarea>
+
+                    <button type="submit">Update Status</button>
+                </form>
+            </div>
+        {% endif %}
+
+        <div class="details-bottom-actions">
+            {% if can_manage %}
+                <a href="{{ url_for('edit_bug', bug_id=bug.id) }}" class="back-btn">Edit Bug</a>
+                <form method="POST"
+                      action="{{ url_for('delete_bug', bug_id=bug.id) }}"
+                      style="display: inline;"
+                      onsubmit="return confirm('Are you sure you want to delete this bug?');">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <button type="submit" class="delete-btn">Delete Bug</button>
+                </form>
+            {% endif %}
+            <a href="{{ url_for('dashboard') }}" class="back-btn">Back to Dashboard</a>
+        </div>
+
+    </div>
+
+    <!-- Bug Activity Timeline -->
+    <div class="bug-details-card activity-timeline">
+        <h2>Bug Activity Timeline</h2>
+        {% if history %}
+            <div class="timeline">
+                {% for item in history %}
+                    <div class="timeline-item">
+                        <div class="timeline-content">
+                            <h4>Status Changed</h4>
+                            <p>
+                                <strong>{{ item.username }}</strong>
+                                changed the status from
+                                <strong>{{ item.old_status }}</strong>
+                                to
+                                <strong>{{ item.new_status }}</strong>.
+                            </p>
+                            <small>{{ item.changed_at }}</small>
+                        </div>
+                    </div>
+                {% endfor %}
+            </div>
+        {% else %}
+            <p>No status activity recorded yet.</p>
+        {% endif %}
+    </div>
+
+    <!-- Status History Table -->
+    <div class="bug-details-card">
+        <h2>Status History</h2>
+        {% if history %}
+            <div class="status-history-table-container">
+                <table class="status-history-table">
+                    <thead>
+                        <tr>
+                            <th>Previous Status</th>
+                            <th>New Status</th>
+                            <th>Changed By</th>
+                            <th>Date</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for item in history %}
+                            <tr>
+                                <td>{{ item.old_status }}</td>
+                                <td>{{ item.new_status }}</td>
+                                <td>{{ item.username }}</td>
+                                <td>{{ item.changed_at }}</td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% else %}
+            <p>No status changes recorded yet.</p>
+        {% endif %}
+    </div>
+
+    <!-- Comments -->
+    <div class="bug-details-card">
+        <h2>Comments ({{ comments|length }})</h2>
+
+        {% if can_comment %}
+            <form method="POST" action="{{ url_for('add_comment', bug_id=bug.id) }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <textarea name="comment"
+                          rows="4"
+                          placeholder="Write your comment..."
+                          required
+                          style="width: 100%; padding: 12px; margin-bottom: 15px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 15px;"></textarea>
+                <button type="submit">Add Comment</button>
+            </form>
+        {% else %}
+            <p class="muted-meta">Only the bug reporter, assigned developer, or an admin can add comments.</p>
+        {% endif %}
+
+        <hr style="margin: 25px 0;">
+
+        {% if comments %}
+            {% for comment in comments %}
+                <div class="comment-card">
+                    <div class="comment-header">
+                        <strong>{{ comment.username }}</strong>
+                        <span class="role-badge role-{{ comment.role }}">{{ comment.role|capitalize }}</span>
+                        <small class="muted-meta">{{ comment.created_at }}</small>
+                    </div>
+                    <p style="white-space: pre-wrap;">{{ comment.comment }}</p>
+
+                    {% if comment.user_id == session.get('user_id') or session.get('role') == 'admin' %}
+                        <div class="comment-actions">
+                            <a href="{{ url_for('edit_comment', comment_id=comment.id) }}">Edit</a>
+                            <form method="POST"
+                                  action="{{ url_for('delete_comment', comment_id=comment.id) }}"
+                                  onsubmit="return confirm('Are you sure you want to delete this comment?');">
+                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                <button type="submit">Delete</button>
+                            </form>
+                        </div>
+                    {% endif %}
+                </div>
+            {% endfor %}
+        {% else %}
+            <p>No comments yet.</p>
+        {% endif %}
+    </div>
+
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    function copyText(text) {
+        if (navigator.clipboard && window.isSecureContext) {
+            navigator.clipboard.writeText(text)
+                .then(function () { alert("Copied successfully!"); })
+                .catch(function () { fallbackCopyText(text); });
+        } else {
+            fallbackCopyText(text);
+        }
+    }
+
+    function fallbackCopyText(text) {
+        const textarea = document.createElement("textarea");
+        textarea.value = text;
+        textarea.style.position = "fixed";
+        textarea.style.left = "-9999px";
+        document.body.appendChild(textarea);
+        textarea.select();
+        try {
+            const successful = document.execCommand("copy");
+            alert(successful ? "Copied successfully!" : "Could not copy.");
+        } catch (error) {
+            alert("Could not copy.");
+        }
+        document.body.removeChild(textarea);
+    }
+
+    function copyBugId() {
+        copyText(document.getElementById("bug-id").innerText);
+    }
+
+    function copyWebsiteUrl() {
+        copyText({{ bug.website_url|tojson }});
+    }
+
+    function copyRepositoryUrl() {
+        copyText({{ bug.repository_url|tojson }});
+    }
+
+    function copyBugTitle() {
+        copyText(document.getElementById("bug-title").innerText);
+    }
+
+    function copyBugDescription() {
+        copyText(document.getElementById("bug-description").innerText);
+    }
+
+    function printBugDetails() {
+        document.getElementById("print-date").innerText = new Date().toLocaleString();
+        window.print();
+    }
+
+    function toggleDetailsResolution(statusSelect) {
+        const resolutionField = document.getElementById("resolution");
+        if (resolutionField) {
+            resolutionField.required = (statusSelect.value === "Resolved");
+        }
+    }
+</script>
+{% endblock %}

@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+
+{% block title %}{{ code }} - {{ title }} | Bug Tracker{% endblock %}
+
+{% block content %}
+<div class="bug-details-card error-card">
+    <span class="error-code-badge">Error {{ code }}</span>
+    <h2>{{ title }}</h2>
+    <p>{{ message }}</p>
+    <div class="edit-bug-actions" style="max-width: 320px; margin: 20px auto 0;">
+        {% if session.get('user_id') %}
+            <a href="{{ url_for('dashboard') }}" class="save-bug-btn">Back to Dashboard</a>
+        {% else %}
+            <a href="{{ url_for('home') }}" class="save-bug-btn">Back to Home</a>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

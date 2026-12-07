@@ -1,0 +1,98 @@
+# Bug Tracking & Reporting System
+
+A full-stack web application built with **Flask** and **MySQL** for reporting, triaging, assigning, tracking, and resolving software bugs across teams.
+
+## Key Features
+
+- **Role-Based Access Control (`user`, `developer`, `admin`)**
+  - **Reporters (`user`)**: Report bugs with project links, repository URLs, categories, priorities, and file attachments; edit/delete their own bugs; assign bugs to active developers; collaborate in comments.
+  - **Developers (`developer`)**: View assigned bugs (`/my-assigned-bugs`), claim unassigned bugs, transition status (`Open` → `In Progress` → `Resolved`) with required resolution notes, and comment on issues.
+  - **Admins (`admin`)**: Manage team roles (`user` ↔ `developer`), activate/deactivate user accounts (`/admin/users`), triage/assign bugs, and moderate comments.
+- **Dashboard & Analytics**:
+  - Clickable summary cards for status (`Open`, `In Progress`, `Resolved`) and priority (`Critical`, `High`, `Medium`, `Low`).
+  - Resolution progress bar.
+  - Server-side search across bug ID, title, description, project, category, status, reporter, and assignee, combined with priority/status/category filters, sorting, and pagination.
+- **Exports & Printing**:
+  - Export filtered bug lists as **CSV** (`/export-bugs`).
+  - Export individual bug reports (with comments and status history) as **PDF** (`/download-bug-pdf/<id>`) using ReportLab, plus print-friendly CSS.
+- **Attachments & Previews**:
+  - Secure upload validation (`.png`, `.jpg`, `.jpeg`, `.gif`, `.webp`, `.pdf`, `.txt`, `.zip`, max 5 MB) with randomized filenames, inline image previews, and replacement/removal on edit.
+- **Audit Trail**:
+  - Automatic `bug_status_history` logging displayed as both a visual Activity Timeline and Status History table.
+- **Security**:
+  - CSRF protection via Flask-WTF, Werkzeug password hashing, HTTPOnly/SameSite session cookies, SQL parameterization, safe redirect validation, and CSV formula-injection neutralization.
+
+## Tech Stack
+
+- **Backend**: Python 3, Flask, Flask-WTF, Werkzeug, ReportLab, Gunicorn
+- **Database**: MySQL (`mysql-connector-python`)
+- **Frontend**: Jinja2 templates, HTML5, CSS3, vanilla JavaScript
+
+## Project Structure
+
+```text
+Bug_Tracking_System/
+├── app.py                  # Flask routes, auth/role guards, exports, validation
+├── database.py             # MySQL connection helpers
+├── init_db.py              # Schema creation, idempotent migrations, admin CLI setup
+├── schema.sql              # Reference MySQL DDL
+├── requirements.txt        # Python dependencies
+├── .env.example            # Sample environment configuration
+├── static/
+│   └── style.css           # Unified application & print stylesheet
+├── templates/              # Jinja2 templates extending base.html
+└── tests/
+    └── test_app.py         # End-to-end integration & unit tests
+```
+
+## Local Setup
+
+1. **Clone the repository**
+   ```bash
+   git clone <your-repo-url>
+   cd Bug_Tracking_System
+   ```
+
+2. **Create and activate a virtual environment**
+   ```bash
+   python -m venv .venv
+   # Windows PowerShell:
+   .venv\Scripts\Activate.ps1
+   # macOS/Linux:
+   source .venv/bin/activate
+   ```
+
+3. **Install dependencies**
+   ```bash
+   pip install -r requirements.txt
+   ```
+
+4. **Configure environment variables**
+   ```bash
+   cp .env.example .env
+   ```
+   Edit `.env` with your MySQL credentials and a strong `SECRET_KEY`.
+
+5. **Initialize the MySQL database & create an admin account**
+   ```bash
+   python init_db.py --create-admin
+   ```
+
+6. **Run the application**
+   ```bash
+   python app.py
+   ```
+   Open `http://127.0.0.1:5000` in your browser.
+
+   For production (Linux/macOS):
+   ```bash
+   gunicorn -w 4 -b 0.0.0.0:5000 app:app
+   ```
+
+## Running Tests
+
+Tests run against an isolated MySQL database (`bug_tracking_test` by default, controlled via `TEST_DB_NAME`):
+
+```bash
+python -m unittest discover -s tests -v
+```

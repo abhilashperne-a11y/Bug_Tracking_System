@@ -1,0 +1,115 @@
+{% extends "base.html" %}
+
+{% block title %}Report a Bug | Bug Tracker{% endblock %}
+
+{% block content %}
+<main class="edit-bug-page">
+    <section class="edit-bug-card">
+        <h2>Report a Bug</h2>
+        <p class="edit-bug-subtitle">Provide clear reproduction details so developers can triage and fix the issue quickly.</p>
+
+        <form method="POST"
+              action="{{ url_for('report_bug') }}"
+              enctype="multipart/form-data"
+              class="edit-bug-form">
+
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+            <div class="edit-bug-field">
+                <label for="project_name">Project / Website Name</label>
+                <input type="text"
+                       id="project_name"
+                       name="project_name"
+                       value="{{ form_data.get('project_name', '') if form_data else '' }}"
+                       placeholder="Enter project or website name"
+                       maxlength="150"
+                       required>
+            </div>
+
+            <div class="edit-bug-field">
+                <label for="website_url">Website URL</label>
+                <input type="url"
+                       id="website_url"
+                       name="website_url"
+                       value="{{ form_data.get('website_url', '') if form_data else '' }}"
+                       placeholder="https://example.com"
+                       maxlength="255"
+                       required>
+            </div>
+
+            <div class="edit-bug-field">
+                <label for="repository_url">Project Repository URL (Optional)</label>
+                <input type="url"
+                       id="repository_url"
+                       name="repository_url"
+                       value="{{ form_data.get('repository_url', '') if form_data else '' }}"
+                       placeholder="https://github.com/username/project"
+                       maxlength="500">
+            </div>
+
+            <div class="edit-bug-field">
+                <label for="title">Bug Title</label>
+                <input type="text"
+                       id="title"
+                       name="title"
+                       value="{{ form_data.get('title', '') if form_data else '' }}"
+                       placeholder="Brief summary of the bug"
+                       maxlength="200"
+                       required>
+            </div>
+
+            <div class="edit-bug-field">
+                <label for="description">Bug Description</label>
+                <textarea id="description"
+                          name="description"
+                          rows="6"
+                          placeholder="Describe the bug, expected behavior, and steps to reproduce"
+                          required>{{ form_data.get('description', '') if form_data else '' }}</textarea>
+            </div>
+
+            <div class="form-row-two">
+                <div class="edit-bug-field">
+                    <label for="category">Category</label>
+                    <select id="category" name="category" required>
+                        {% for cat in categories %}
+                            <option value="{{ cat }}"
+                                {% if (form_data.get('category') if form_data else 'General') == cat %}selected{% endif %}>
+                                {{ cat }}
+                            </option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <div class="edit-bug-field">
+                    <label for="priority">Priority</label>
+                    <select id="priority" name="priority" required>
+                        <option value="">Select Priority</option>
+                        {% for p in ['Low', 'Medium', 'High', 'Critical'] %}
+                            <option value="{{ p }}"
+                                {% if form_data and form_data.get('priority') == p %}selected{% endif %}>
+                                {{ p }}
+                            </option>
+                        {% endfor %}
+                    </select>
+                </div>
+            </div>
+
+            <div class="edit-bug-field">
+                <label for="attachment">Attach Screenshot or File (Optional)</label>
+                <input type="file"
+                       id="attachment"
+                       name="attachment"
+                       accept=".png,.jpg,.jpeg,.gif,.webp,.pdf,.txt,.zip">
+                <small class="muted-meta">
+                    Allowed: PNG, JPG, JPEG, GIF, WEBP, PDF, TXT, ZIP. Maximum size: 5 MB.
+                </small>
+            </div>
+
+            <div class="edit-bug-actions">
+                <button type="submit" class="save-bug-btn">Submit Bug</button>
+                <a href="{{ url_for('dashboard') }}" class="cancel-bug-btn">Cancel</a>
+            </div>
+        </form>
+    </section>
+</main>
+{% endblock %}

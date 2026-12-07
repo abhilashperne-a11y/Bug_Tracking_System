@@ -1,0 +1,81 @@
+{% extends "base.html" %}
+
+{% block title %}My Profile | Bug Tracker{% endblock %}
+
+{% block content %}
+{% set stats = stats or {
+    'total_bugs': 0,
+    'open_bugs': 0,
+    'in_progress_bugs': 0,
+    'resolved_bugs': 0
+} %}
+
+<div class="container">
+    <h1>My Profile</h1>
+
+    <div class="bug-details-card" style="max-width: 100%; margin: 20px 0;">
+        <h2>Account Information</h2>
+
+        <p><strong>User ID:</strong> #{{ user.id }}</p>
+        <p><strong>Username:</strong> {{ user.username }}</p>
+        <p><strong>Email:</strong> {{ user.email }}</p>
+        <p>
+            <strong>Role:</strong>
+            <span class="role-badge role-{{ user.role }}">{{ user.role|capitalize }}</span>
+        </p>
+        {% if user.created_at %}
+            <p><strong>Member Since:</strong> {{ user.created_at }}</p>
+        {% endif %}
+
+        <div class="profile-actions">
+            <a href="{{ url_for('edit_profile') }}">Edit Profile</a>
+            <a href="{{ url_for('change_password') }}">Change Password</a>
+            {% if user.role == 'admin' %}
+                <a href="{{ url_for('admin_users') }}">Open Admin Panel</a>
+            {% endif %}
+        </div>
+    </div>
+
+    <h2>Bugs Reported by Me</h2>
+    <div class="summary-cards">
+        <div class="summary-card">
+            <h3>Total Reported</h3>
+            <p>{{ stats.total_bugs or 0 }}</p>
+        </div>
+        <div class="summary-card">
+            <h3>Open</h3>
+            <p>{{ stats.open_bugs or 0 }}</p>
+        </div>
+        <div class="summary-card">
+            <h3>In Progress</h3>
+            <p>{{ stats.in_progress_bugs or 0 }}</p>
+        </div>
+        <div class="summary-card">
+            <h3>Resolved</h3>
+            <p>{{ stats.resolved_bugs or 0 }}</p>
+        </div>
+    </div>
+
+    {% if assigned_stats is not none %}
+        <h2>Bugs Assigned to Me (Developer)</h2>
+        <div class="summary-cards">
+            <div class="summary-card">
+                <h3>Total Assigned</h3>
+                <p>{{ assigned_stats.total_bugs or 0 }}</p>
+            </div>
+            <div class="summary-card">
+                <h3>Open</h3>
+                <p>{{ assigned_stats.open_bugs or 0 }}</p>
+            </div>
+            <div class="summary-card">
+                <h3>In Progress</h3>
+                <p>{{ assigned_stats.in_progress_bugs or 0 }}</p>
+            </div>
+            <div class="summary-card">
+                <h3>Resolved</h3>
+                <p>{{ assigned_stats.resolved_bugs or 0 }}</p>
+            </div>
+        </div>
+    {% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+
+{% block title %}Edit Profile | Bug Tracker{% endblock %}
+
+{% block content %}
+<main class="edit-bug-page">
+    <section class="edit-bug-card">
+        <h2>Edit Profile</h2>
+        <p class="edit-bug-subtitle">Update your display username or email address.</p>
+
+        <form method="POST" action="{{ url_for('edit_profile') }}" class="edit-bug-form">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+            <div class="edit-bug-field">
+                <label for="username">Username</label>
+                <input type="text"
+                       id="username"
+                       name="username"
+                       value="{{ user.username }}"
+                       maxlength="100"
+                       required>
+            </div>
+
+            <div class="edit-bug-field">
+                <label for="email">Email Address</label>
+                <input type="email"
+                       id="email"
+                       name="email"
+                       value="{{ user.email }}"
+                       maxlength="100"
+                       required>
+            </div>
+
+            <div class="edit-bug-actions">
+                <button type="submit" class="save-bug-btn">Save Changes</button>
+                <a href="{{ url_for('profile') }}" class="cancel-bug-btn">Cancel</a>
+            </div>
+        </form>
+    </section>
+</main>
+{% endblock %}

@@ -1,0 +1,8 @@
+
+Flask
+Flask-WTF
+mysql-connector-python
+Werkzeug
+reportlab
+gunicorn
+python-dotenv
