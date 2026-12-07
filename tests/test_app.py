@@ -356,6 +356,38 @@ class BugTrackerTestCase(unittest.TestCase):
         self.assertIn("Priya Nair", login_page)
         self.assertIn("Sam Chen", login_page)
 
+        # Reporter can choose a developer right on /report-bug and reassign from /dashboard
+        self._login("maya.reporter@demo.com", DEMO_PASSWORD)
+        report_page = self.client.get("/report-bug").get_data(as_text=True)
+        self.assertIn("Alex Rivera", report_page)
+        self.assertIn("Priya Nair", report_page)
+
+        rep_token = self._get_csrf("/report-bug")
+        conn = get_db_connection()
+        cur = conn.cursor(dictionary=True)
+        try:
+            cur.execute("SELECT id FROM users WHERE email = 'priya.dev@demo.com'")
+            priya_id = cur.fetchone()["id"]
+        finally:
+            cur.close()
+            conn.close()
+
+        created = self.client.post(
+            "/report-bug",
+            data={
+                "csrf_token": rep_token,
+                "project_name": "Demo Site",
+                "website_url": "https://demo.example.com",
+                "title": "Pre-assigned bug",
+                "description": "Assigned during report creation.",
+                "category": "General",
+                "priority": "Medium",
+                "assigned_to": str(priya_id),
+            },
+            follow_redirects=True,
+        )
+        self.assertIn("Priya Nair", created.get_data(as_text=True))
+
 
 if __name__ == "__main__":
     unittest.main()

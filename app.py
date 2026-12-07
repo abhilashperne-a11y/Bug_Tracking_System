@@ -193,6 +193,32 @@ def get_bug_by_id(cursor, bug_id):
     return cursor.fetchone()
 
 
+def get_active_developers(cursor, exclude_user_id=None):
+    if exclude_user_id is not None:
+        cursor.execute(
+            """
+            SELECT id, username
+            FROM users
+            WHERE role = 'developer'
+              AND is_active = 1
+              AND id != %s
+            ORDER BY username
+            """,
+            (exclude_user_id,),
+        )
+    else:
+        cursor.execute(
+            """
+            SELECT id, username
+            FROM users
+            WHERE role = 'developer'
+              AND is_active = 1
+            ORDER BY username
+            """
+        )
+    return cursor.fetchall()
+
+
 # ==============================
 # ERROR HANDLERS
 # ==============================
@@ -544,6 +570,14 @@ def register():
 @app.route("/report-bug", methods=["GET", "POST"])
 @login_required
 def report_bug():
+    connection = get_db_connection()
+    cursor = connection.cursor(dictionary=True)
+    try:
+        developers = get_active_developers(cursor, exclude_user_id=session["user_id"])
+    finally:
+        cursor.close()
+        connection.close()
+
     if request.method == "POST":
         project_name = request.form.get("project_name", "").strip()
         website_url = request.form.get("website_url", "").strip()
@@ -552,6 +586,7 @@ def report_bug():
         description = request.form.get("description", "").strip()
         category = request.form.get("category", "General").strip() or "General"
         priority = request.form.get("priority", "").strip()
+        raw_assigned_to = request.form.get("assigned_to", "").strip()
         attachment = request.files.get("attachment")
 
         form_data = {
@@ -562,7 +597,16 @@ def report_bug():
             "description": description,
             "category": category,
             "priority": priority,
+            "assigned_to": raw_assigned_to,
         }
+
+        def render_report_form():
+            return render_template(
+                "report_bug.html",
+                form_data=form_data,
+                categories=ALLOWED_CATEGORIES,
+                developers=developers,
+            )
 
         if (
             not project_name
@@ -572,38 +616,22 @@ def report_bug():
             or not priority
         ):
             flash("Please fill in all required fields!", "error")
-            return render_template(
-                "report_bug.html",
-                form_data=form_data,
-                categories=ALLOWED_CATEGORIES,
-            )
+            return render_report_form()
 
         if len(project_name) > 150:
             flash("Project name cannot exceed 150 characters!", "error")
-            return render_template(
-                "report_bug.html",
-                form_data=form_data,
-                categories=ALLOWED_CATEGORIES,
-            )
+            return render_report_form()
 
         if len(title) > 200:
             flash("Bug title cannot exceed 200 characters!", "error")
-            return render_template(
-                "report_bug.html",
-                form_data=form_data,
-                categories=ALLOWED_CATEGORIES,
-            )
+            return render_report_form()
 
         if not is_valid_website_url(website_url) or len(website_url) > 255:
             flash(
                 "Enter a valid website URL starting with http:// or https:// (max 255 characters).",
                 "error",
             )
-            return render_template(
-                "report_bug.html",
-                form_data=form_data,
-                categories=ALLOWED_CATEGORIES,
-            )
+            return render_report_form()
 
         if repository_url and (
             not is_valid_website_url(repository_url) or len(repository_url) > 500
@@ -612,37 +640,34 @@ def report_bug():
                 "Enter a valid repository URL starting with http:// or https:// (max 500 characters).",
                 "error",
             )
-            return render_template(
-                "report_bug.html",
-                form_data=form_data,
-                categories=ALLOWED_CATEGORIES,
-            )
+            return render_report_form()
 
         if category not in ALLOWED_CATEGORIES:
             flash("Please select a valid category!", "error")
-            return render_template(
-                "report_bug.html",
-                form_data=form_data,
-                categories=ALLOWED_CATEGORIES,
-            )
+            return render_report_form()
 
         if priority not in ALLOWED_PRIORITIES:
             flash("Please select a valid priority!", "error")
-            return render_template(
-                "report_bug.html",
-                form_data=form_data,
-                categories=ALLOWED_CATEGORIES,
-            )
+            return render_report_form()
+
+        assigned_to_id = None
+        if raw_assigned_to:
+            try:
+                candidate_id = int(raw_assigned_to)
+            except (ValueError, TypeError):
+                flash("Invalid developer selected!", "error")
+                return render_report_form()
+
+            if candidate_id not in {dev["id"] for dev in developers}:
+                flash("Selected account is not an available developer!", "error")
+                return render_report_form()
+            assigned_to_id = candidate_id
 
         try:
             saved_filename, attachment_path = prepare_attachment_save(attachment)
         except ValueError as exc:
             flash(str(exc), "error")
-            return render_template(
-                "report_bug.html",
-                form_data=form_data,
-                categories=ALLOWED_CATEGORIES,
-            )
+            return render_report_form()
 
         connection = get_db_connection()
         cursor = connection.cursor()
@@ -658,9 +683,10 @@ def report_bug():
                     description,
                     category,
                     priority,
-                    reported_by
+                    reported_by,
+                    assigned_to
                 )
-                VALUES (%s, %s, %s, %s, %s, %s, %s, %s)
+                VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s)
                 """,
                 (
                     project_name,
@@ -671,6 +697,7 @@ def report_bug():
                     category,
                     priority,
                     session["user_id"],
+                    assigned_to_id,
                 ),
             )
             bug_id = cursor.lastrowid
@@ -690,11 +717,7 @@ def report_bug():
                 remove_attachment(saved_filename)
             app.logger.exception("Report Bug Error")
             flash("Unable to report bug. Please try again!", "error")
-            return render_template(
-                "report_bug.html",
-                form_data=form_data,
-                categories=ALLOWED_CATEGORIES,
-            )
+            return render_report_form()
 
         finally:
             cursor.close()
@@ -707,6 +730,7 @@ def report_bug():
         "report_bug.html",
         form_data={},
         categories=ALLOWED_CATEGORIES,
+        developers=developers,
     )
 
 
@@ -878,6 +902,7 @@ def dashboard():
             tuple(filter_params + [per_page, offset]),
         )
         bugs = cursor.fetchall()
+        developers = get_active_developers(cursor)
 
     finally:
         cursor.close()
@@ -890,6 +915,7 @@ def dashboard():
     return render_template(
         "dashboard.html",
         bugs=bugs,
+        developers=developers,
         role=session.get("role"),
         search_query=search_query,
         priority_filter=priority_filter,
@@ -1387,6 +1413,12 @@ def download_bug_pdf(bug_id):
 @login_required
 def assign_bug(bug_id):
     raw_assigned = request.form.get("assigned_to", "").strip()
+    next_url = request.form.get("next", "").strip()
+    redirect_target = (
+        next_url
+        if is_safe_redirect(next_url)
+        else url_for("bug_details", bug_id=bug_id)
+    )
 
     connection = get_db_connection()
     cursor = connection.cursor(dictionary=True)
@@ -1404,7 +1436,7 @@ def assign_bug(bug_id):
 
         if not can_manage_bug(bug):
             flash("Only the bug reporter or an admin can assign this bug!", "error")
-            return redirect(url_for("bug_details", bug_id=bug_id))
+            return redirect(redirect_target)
 
         if raw_assigned in ("", "0", "unassign"):
             cursor.execute(
@@ -1413,17 +1445,17 @@ def assign_bug(bug_id):
             )
             connection.commit()
             flash("Bug unassigned.", "success")
-            return redirect(url_for("bug_details", bug_id=bug_id))
+            return redirect(redirect_target)
 
         try:
             assigned_to = int(raw_assigned)
         except (ValueError, TypeError):
             flash("Invalid developer selected!", "error")
-            return redirect(url_for("bug_details", bug_id=bug_id))
+            return redirect(redirect_target)
 
         if assigned_to == bug["reported_by"]:
             flash("The bug reporter cannot be assigned as the developer!", "error")
-            return redirect(url_for("bug_details", bug_id=bug_id))
+            return redirect(redirect_target)
 
         cursor.execute(
             "SELECT id FROM users WHERE id = %s AND role = 'developer' AND is_active = 1",
@@ -1433,7 +1465,7 @@ def assign_bug(bug_id):
 
         if developer is None:
             flash("Selected account is not an active developer!", "error")
-            return redirect(url_for("bug_details", bug_id=bug_id))
+            return redirect(redirect_target)
 
         cursor.execute(
             "UPDATE bugs SET assigned_to = %s WHERE id = %s",
@@ -1451,7 +1483,7 @@ def assign_bug(bug_id):
         cursor.close()
         connection.close()
 
-    return redirect(url_for("bug_details", bug_id=bug_id))
+    return redirect(redirect_target)
 
 
 @app.route("/claim-bug/<int:bug_id>", methods=["POST"])

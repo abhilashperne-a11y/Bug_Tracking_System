@@ -200,10 +200,30 @@
                     </td>
 
                     <td>
-                        {% if bug.assigned_username %}
-                            {{ bug.assigned_username }}
+                        {% if bug.reported_by == session.get('user_id') or session.get('role') == 'admin' %}
+                            <form method="POST"
+                                  action="{{ url_for('assign_bug', bug_id=bug.id) }}"
+                                  class="inline-role-form">
+                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                <input type="hidden" name="next" value="{{ request.full_path }}">
+                                <select name="assigned_to" aria-label="Assign developer for bug #{{ bug.id }}">
+                                    <option value="unassign">-- Unassigned --</option>
+                                    {% for dev in developers %}
+                                        {% if dev.id != bug.reported_by %}
+                                            <option value="{{ dev.id }}" {% if bug.assigned_to == dev.id %}selected{% endif %}>
+                                                {{ dev.username }}
+                                            </option>
+                                        {% endif %}
+                                    {% endfor %}
+                                </select>
+                                <button type="submit">Assign</button>
+                            </form>
                         {% else %}
-                            <span class="muted-meta">Not Assigned</span>
+                            {% if bug.assigned_username %}
+                                {{ bug.assigned_username }}
+                            {% else %}
+                                <span class="muted-meta">Not Assigned</span>
+                            {% endif %}
                         {% endif %}
                     </td>
 

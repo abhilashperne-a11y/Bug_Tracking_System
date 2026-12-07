@@ -95,6 +95,19 @@
             </div>
 
             <div class="edit-bug-field">
+                <label for="assigned_to">Assign to Developer (Optional)</label>
+                <select id="assigned_to" name="assigned_to">
+                    <option value="">-- Leave Unassigned --</option>
+                    {% for dev in developers %}
+                        <option value="{{ dev.id }}"
+                            {% if form_data and form_data.get('assigned_to') == (dev.id|string) %}selected{% endif %}>
+                            {{ dev.username }}
+                        </option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div class="edit-bug-field">
                 <label for="attachment">Attach Screenshot or File (Optional)</label>
                 <input type="file"
                        id="attachment"
