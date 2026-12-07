@@ -32,6 +32,7 @@ from reportlab.platypus import (
     Table,
     TableStyle,
 )
+from werkzeug.middleware.proxy_fix import ProxyFix
 from werkzeug.security import check_password_hash, generate_password_hash
 from werkzeug.utils import secure_filename
 
@@ -43,6 +44,7 @@ from database import get_db_connection
 # ==============================
 
 app = Flask(__name__)
+app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1, x_host=1)
 
 app.secret_key = os.environ.get(
     "SECRET_KEY",
@@ -51,6 +53,9 @@ app.secret_key = os.environ.get(
 
 app.config["SESSION_COOKIE_HTTPONLY"] = True
 app.config["SESSION_COOKIE_SAMESITE"] = "Lax"
+app.config["SESSION_COOKIE_SECURE"] = (
+    os.environ.get("SESSION_COOKIE_SECURE", "false").lower() == "true"
+)
 
 UPLOAD_FOLDER = os.path.join(app.root_path, "uploads")
 os.makedirs(UPLOAD_FOLDER, exist_ok=True)
@@ -2264,8 +2269,13 @@ def change_password():
 
 
 # ==============================
-# TEST DATABASE & LOGOUT
+# HEALTH, TEST DB & LOGOUT
 # ==============================
+
+@app.route("/health")
+def health():
+    return {"status": "ok"}, 200
+
 
 @app.route("/test-db")
 @login_required

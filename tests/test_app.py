@@ -92,6 +92,11 @@ class BugTrackerTestCase(unittest.TestCase):
             follow_redirects=True,
         )
 
+    def test_health_endpoint(self):
+        resp = self.client.get("/health")
+        self.assertEqual(resp.status_code, 200)
+        self.assertEqual(resp.get_json(), {"status": "ok"})
+
     def test_validation_helpers(self):
         self.assertTrue(is_valid_website_url("https://example.com"))
         self.assertTrue(is_valid_website_url("http://localhost:5000"))

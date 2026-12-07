@@ -1,0 +1,12 @@
+.git/
+.github/
+.venv/
+venv/
+env/
+.env
+__pycache__/
+*.pyc
+uploads/*
+!uploads/.gitkeep
+tests/
+.pytest_cache/

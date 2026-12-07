@@ -96,3 +96,19 @@ Tests run against an isolated MySQL database (`bug_tracking_test` by default, co
 ```bash
 python -m unittest discover -s tests -v
 ```
+
+GitHub Actions CI ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) automatically runs this test suite against MySQL 8.0 on every push and pull request to `main`.
+
+## Cloud Deployment (Connected to GitHub)
+
+GitHub Pages only serves static sites and cannot run Flask or MySQL. To host the live app directly from this repository, deployment configs are included for Python PaaS & Docker platforms:
+
+- **Render (`render.yaml`)**: Connect this GitHub repo in Render as a Blueprint/Web Service, set `DB_HOST`, `DB_USER`, `DB_PASSWORD`, and `DB_NAME` to your managed MySQL instance, and initialize tables with `python init_db.py --create-admin`.
+- **Railway / Heroku (`Procfile`)**: Uses `gunicorn --bind 0.0.0.0:$PORT --workers 2 app:app`.
+- **Docker (`Dockerfile`)**:
+  ```bash
+  docker build -t bug-tracking-system .
+  docker run -p 5000:5000 --env-file .env bug-tracking-system
+  ```
+- **Health Check**: `GET /health` returns HTTP `200` (`{"status": "ok"}`).
+
